@@ -41,8 +41,8 @@
   "ok",
   "ok",
   "ok",
-  "ok",
-  "stale"
+  "stale",
+  "ok"
  ],
  "_fleet": [
   "problem",
@@ -53,7 +53,7 @@
   "problem",
   "problem"
  ],
- "_last_date": "2026-12-01",
+ "_last_date": "2026-12-03",
  "benchmark-radar/radar-watchdog.yml": [
   "ok",
   "ok",
@@ -70,7 +70,7 @@
   "ok",
   "ok",
   "ok",
-  "ok"
+  "stale"
  ],
  "collector/core-bump.yml": [
   "ok",
@@ -79,7 +79,7 @@
   "ok",
   "ok",
   "ok",
-  "ok"
+  "stale"
  ],
  "fitbit/freshness.yml": [
   "ok",
@@ -88,7 +88,7 @@
   "ok",
   "ok",
   "ok",
-  "ok"
+  "fail"
  ],
  "gdrive-organizer/monthly-drive-audit.yml": [
   "fail",
@@ -124,7 +124,7 @@
   "ok",
   "ok",
   "ok",
-  "ok"
+  "stale"
  ],
  "media-sorter/backlog-watch.yml": [
   "ok",
@@ -186,8 +186,8 @@
   "ok",
   "ok",
   "ok",
-  "ok",
-  "stale"
+  "stale",
+  "ok"
  ],
  "voc/daily.yml": [
   "ok",
@@ -195,7 +195,7 @@
   "ok",
   "ok",
   "ok",
-  "ok",
-  "stale"
+  "stale",
+  "fail"
  ]
 }
