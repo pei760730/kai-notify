@@ -14,7 +14,7 @@
 - 誠實(a):PAT 失效/被限流讀不到一大片時,明說「只讀到 X/N」,絕不假裝全綠
   —— 監視器的信用全靠它從不假性安心。
 - 有記憶(b):把每天各條的判讀存進 repo 內 state/fleet_history.json(git 是既有
-  據點),讓摘要報「早報連續 N 天列此狀態 / 與上次早報不同 / 連續 N 天全綠」,而非無記憶快照。
+  據點),讓摘要報「最近 N 則早報皆列此狀態 / 與上次早報不同 / 連續 N 天全綠」,而非無記憶快照。
 """
 
 from __future__ import annotations
@@ -189,7 +189,7 @@ def _streak_suffix(prior: list, today_kind: str) -> str:
             n += 1
         else:
             break
-    return f"(早報連續 {n} 天列此狀態，非執行次數)" if n >= 2 else ""
+    return f"(最近 {n} 則早報皆列此狀態，非執行次數)" if n >= 2 else ""
 
 
 # 判讀趨勢(反覆 / 連 N 天)時要忽略的 kind:它們都不是「這條在健康與壞掉之間擺盪」
@@ -834,7 +834,7 @@ def main() -> int:
                 f"{len(assessed)} 個自然排程首輪回報成功。"
             )
     else:
-        # (b) 有記憶:每條問題標明早報觀察天數或與上次的狀態差異;
+        # (b) 有記憶:每條問題標明早報觀察則數或與上次的狀態差異;
         #     再帶「時好時壞」標籤,分辨慢性穩定壞 vs 間歇性不穩。
         blocks = []
         for a in problems:

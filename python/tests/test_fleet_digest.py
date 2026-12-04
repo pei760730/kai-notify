@@ -360,11 +360,13 @@ def test_main_streak_suffix_from_history(monkeypatch):
     monkeypatch.setattr(fd, "_latest_run", fake_latest)
     box = _capture_notify(monkeypatch)
     assert fd.main() == 0
-    assert "早報連續 3 天列此狀態，非執行次數" in box["text"]  # 2 prior + today
+    assert "最近 3 則早報皆列此狀態，非執行次數" in box["text"]  # 2 prior + today
 
 
 def test_streak_suffix_reports_exactly_two_days():
-    assert fd._streak_suffix(["fail"], "fail") == "(早報連續 2 天列此狀態，非執行次數)"
+    assert (
+        fd._streak_suffix(["fail"], "fail") == "(最近 2 則早報皆列此狀態，非執行次數)"
+    )
 
 
 def test_streak_suffix_does_not_claim_first_occurrence():
@@ -1529,9 +1531,15 @@ def test_fail_pending_success_retains_real_recovery_and_never_reports_pending_gr
 
 
 def test_pending_breaks_a_duration_claim_but_not_prior_confirmed_failure():
-    assert fd._streak_suffix(["fail", "pending"], "fail") == "(早報上次有結論時也是這個狀態)"
+    assert (
+        fd._streak_suffix(["fail", "pending"], "fail")
+        == "(早報上次有結論時也是這個狀態)"
+    )
     assert fd._streak_suffix(["pending"], "fail") == ""
-    assert fd._streak_suffix(["fail", "fail"], "fail") == "(早報連續 3 天列此狀態，非執行次數)"
+    assert (
+        fd._streak_suffix(["fail", "fail"], "fail")
+        == "(最近 3 則早報皆列此狀態，非執行次數)"
+    )
 
 
 def test_pending_past_its_existing_freshness_threshold_is_stale(monkeypatch):

@@ -173,7 +173,7 @@ spot.
 - all-green → a single "後端一切正常" line (no status dump), with a "連續 N 天全綠"
   streak once it's been green a while,
 - otherwise → only the exceptions (failed / stale / unreadable), plain-language
-  with a run link and a digest observation tag ("早報連續 N 天列此狀態，非執行次數"
+  with a run link and a digest observation tag ("最近 N 則早報皆列此狀態，非執行次數"
   or "狀態與上次早報不同") so chronic reads differently
   from new.
 
