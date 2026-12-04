@@ -346,7 +346,7 @@ def test_main_degrades_at_exactly_half_blind_reads(monkeypatch):
 
 
 def test_main_streak_suffix_from_history(monkeypatch):
-    # (b) memory: a cron failing again shows "(連 N 天)".
+    # History contains daily observations, potentially of the very same run.
     monkeypatch.setenv("FLEET_READ_TOKEN", "x")
     monkeypatch.setattr(
         fd, "_load_history", lambda: {"th-ops/remind.yml": ["fail", "fail"]}
@@ -360,11 +360,17 @@ def test_main_streak_suffix_from_history(monkeypatch):
     monkeypatch.setattr(fd, "_latest_run", fake_latest)
     box = _capture_notify(monkeypatch)
     assert fd.main() == 0
-    assert "連 3 天" in box["text"]  # 2 prior + today
+    assert "最近 3 則早報皆列此狀態，非執行次數" in box["text"]  # 2 prior + today
 
 
 def test_streak_suffix_reports_exactly_two_days():
-    assert fd._streak_suffix(["fail"], "fail") == "(連 2 天)"
+    assert (
+        fd._streak_suffix(["fail"], "fail") == "(最近 2 則早報皆列此狀態，非執行次數)"
+    )
+
+
+def test_streak_suffix_does_not_claim_first_occurrence():
+    assert fd._streak_suffix(["ok"], "fail") == "(狀態與上次早報不同)"
 
 
 def test_main_green_streak_shown_when_long(monkeypatch):
@@ -1525,9 +1531,15 @@ def test_fail_pending_success_retains_real_recovery_and_never_reports_pending_gr
 
 
 def test_pending_breaks_a_duration_claim_but_not_prior_confirmed_failure():
-    assert fd._streak_suffix(["fail", "pending"], "fail") == "(上次確認也是這樣)"
+    assert (
+        fd._streak_suffix(["fail", "pending"], "fail")
+        == "(早報上次有結論時也是這個狀態)"
+    )
     assert fd._streak_suffix(["pending"], "fail") == ""
-    assert fd._streak_suffix(["fail", "fail"], "fail") == "(連 3 天)"
+    assert (
+        fd._streak_suffix(["fail", "fail"], "fail")
+        == "(最近 3 則早報皆列此狀態，非執行次數)"
+    )
 
 
 def test_pending_past_its_existing_freshness_threshold_is_stale(monkeypatch):
