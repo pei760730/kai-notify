@@ -173,7 +173,8 @@ spot.
 - all-green → a single "後端一切正常" line (no status dump), with a "連續 N 天全綠"
   streak once it's been green a while,
 - otherwise → only the exceptions (failed / stale / unreadable), plain-language
-  with a run link and a "連 N 天 / 今天第一次" tag so chronic reads differently
+  with a run link and a digest observation tag ("早報連續 N 天列此狀態，非執行次數"
+  or "狀態與上次早報不同") so chronic reads differently
   from new.
 
 It is **honest about its own blind spots**: if the PAT dies or gets rate-limited
@@ -190,7 +191,7 @@ It reasons over that history, not just today's boolean:
   confirming itself is worth one line.
 - **flapping** — a cron that oscillates (ok/fail/ok/fail) is flagged 🔀時好時壞
   even on a green day. The consecutive-streak suffix can't see intermittent
-  instability — it reads every other day as "今天第一次"; this catches the
+  instability — it reads every other day as a changed observation; this catches the
   chronic-but-not-constant failure the streak logic hides.
 
 Its mere arrival **is** the heartbeat: no message one morning → the pipe is dead.
