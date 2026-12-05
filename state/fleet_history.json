@@ -39,10 +39,10 @@
   "ok",
   "ok",
   "ok",
-  "ok",
   "stale",
   "ok",
-  "ok"
+  "ok",
+  "stale"
  ],
  "_fleet": [
   "problem",
@@ -53,7 +53,7 @@
   "problem",
   "problem"
  ],
- "_last_date": "2026-12-04",
+ "_last_date": "2026-12-05",
  "benchmark-radar/radar-watchdog.yml": [
   "ok",
   "ok",
@@ -68,8 +68,8 @@
   "ok",
   "ok",
   "ok",
-  "ok",
   "stale",
+  "ok",
   "ok"
  ],
  "collector/core-bump.yml": [
@@ -77,8 +77,8 @@
   "ok",
   "ok",
   "ok",
-  "ok",
   "stale",
+  "ok",
   "ok"
  ],
  "fitbit/freshness.yml": [
@@ -86,7 +86,7 @@
   "ok",
   "ok",
   "ok",
-  "ok",
+  "fail",
   "fail",
   "fail"
  ],
@@ -122,8 +122,8 @@
   "ok",
   "ok",
   "ok",
-  "ok",
   "stale",
+  "ok",
   "ok"
  ],
  "media-sorter/backlog-watch.yml": [
@@ -160,7 +160,7 @@
   "ok",
   "ok",
   "ok",
-  "ok"
+  "fail"
  ],
  "th-customs-scan/scan.yml": [
   "off",
@@ -184,17 +184,17 @@
   "ok",
   "ok",
   "ok",
-  "ok",
   "stale",
   "ok",
-  "ok"
+  "ok",
+  "stale"
  ],
  "voc/daily.yml": [
   "ok",
   "ok",
   "ok",
-  "ok",
   "stale",
+  "fail",
   "fail",
   "fail"
  ]
