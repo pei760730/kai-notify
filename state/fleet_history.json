@@ -38,11 +38,11 @@
  "TeaBus-VOC/daily.yml": [
   "ok",
   "ok",
-  "ok",
   "stale",
   "ok",
   "ok",
-  "stale"
+  "stale",
+  "ok"
  ],
  "_fleet": [
   "problem",
@@ -53,7 +53,7 @@
   "problem",
   "problem"
  ],
- "_last_date": "2026-12-05",
+ "_last_date": "2026-12-06",
  "benchmark-radar/radar-watchdog.yml": [
   "ok",
   "ok",
@@ -67,8 +67,8 @@
   "ok",
   "ok",
   "ok",
-  "ok",
   "stale",
+  "ok",
   "ok",
   "ok"
  ],
@@ -76,8 +76,8 @@
   "ok",
   "ok",
   "ok",
-  "ok",
   "stale",
+  "ok",
   "ok",
   "ok"
  ],
@@ -85,10 +85,10 @@
   "ok",
   "ok",
   "ok",
-  "ok",
   "fail",
   "fail",
-  "fail"
+  "fail",
+  "ok"
  ],
  "gdrive-organizer/monthly-drive-audit.yml": [
   "fail",
@@ -121,8 +121,8 @@
   "ok",
   "ok",
   "ok",
-  "ok",
   "stale",
+  "ok",
   "ok",
   "ok"
  ],
@@ -159,7 +159,7 @@
   "ok",
   "ok",
   "ok",
-  "ok",
+  "fail",
   "fail"
  ],
  "th-customs-scan/scan.yml": [
@@ -183,19 +183,19 @@
  "th-ops/remind.yml": [
   "ok",
   "ok",
-  "ok",
   "stale",
   "ok",
   "ok",
-  "stale"
+  "stale",
+  "ok"
  ],
  "voc/daily.yml": [
   "ok",
   "ok",
-  "ok",
   "stale",
   "fail",
   "fail",
-  "fail"
+  "fail",
+  "ok"
  ]
 }
