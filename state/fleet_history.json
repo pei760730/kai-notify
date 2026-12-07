@@ -37,11 +37,11 @@
  ],
  "TeaBus-VOC/daily.yml": [
   "ok",
-  "ok",
   "stale",
   "ok",
   "ok",
   "stale",
+  "ok",
   "ok"
  ],
  "_fleet": [
@@ -53,7 +53,7 @@
   "problem",
   "problem"
  ],
- "_last_date": "2026-12-06",
+ "_last_date": "2026-12-07",
  "benchmark-radar/radar-watchdog.yml": [
   "ok",
   "ok",
@@ -66,8 +66,8 @@
  "collector/collect.yml": [
   "ok",
   "ok",
-  "ok",
   "stale",
+  "ok",
   "ok",
   "ok",
   "ok"
@@ -75,8 +75,8 @@
  "collector/core-bump.yml": [
   "ok",
   "ok",
-  "ok",
   "stale",
+  "ok",
   "ok",
   "ok",
   "ok"
@@ -84,10 +84,10 @@
  "fitbit/freshness.yml": [
   "ok",
   "ok",
+  "fail",
+  "fail",
+  "fail",
   "ok",
-  "fail",
-  "fail",
-  "fail",
   "ok"
  ],
  "gdrive-organizer/monthly-drive-audit.yml": [
@@ -120,8 +120,8 @@
  "last30days/daily-brief.yml": [
   "ok",
   "ok",
-  "ok",
   "stale",
+  "ok",
   "ok",
   "ok",
   "ok"
@@ -158,7 +158,7 @@
   "ok",
   "ok",
   "ok",
-  "ok",
+  "fail",
   "fail",
   "fail"
  ],
@@ -182,20 +182,20 @@
  ],
  "th-ops/remind.yml": [
   "ok",
-  "ok",
   "stale",
   "ok",
   "ok",
   "stale",
+  "ok",
   "ok"
  ],
  "voc/daily.yml": [
   "ok",
-  "ok",
   "stale",
   "fail",
   "fail",
   "fail",
+  "ok",
   "ok"
  ]
 }
