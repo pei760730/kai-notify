@@ -36,7 +36,7 @@
   "ok"
  ],
  "TeaBus-VOC/daily.yml": [
-  "stale",
+  "ok",
   "ok",
   "ok",
   "ok",
@@ -53,7 +53,7 @@
   "problem",
   "problem"
  ],
- "_last_date": "2026-12-11",
+ "_last_date": "2026-12-12",
  "benchmark-radar/radar-watchdog.yml": [
   "ok",
   "ok",
@@ -82,7 +82,7 @@
   "ok"
  ],
  "fitbit/freshness.yml": [
-  "fail",
+  "ok",
   "ok",
   "ok",
   "ok",
@@ -156,7 +156,7 @@
  "style-superman/health.yml": [
   "fail",
   "fail",
-  "fail",
+  "ok",
   "ok",
   "ok",
   "ok",
@@ -181,7 +181,7 @@
   "ok"
  ],
  "th-ops/remind.yml": [
-  "stale",
+  "ok",
   "ok",
   "ok",
   "ok",
@@ -190,7 +190,7 @@
   "ok"
  ],
  "voc/daily.yml": [
-  "fail",
+  "ok",
   "ok",
   "ok",
   "ok",
