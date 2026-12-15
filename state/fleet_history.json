@@ -6,7 +6,7 @@
   "fail",
   "fail",
   "fail",
-  "fail"
+  "ok"
  ],
  "GOLD-ContentSystem/adoption-metrics.yml": [
   "off",
@@ -53,7 +53,7 @@
   "problem",
   "problem"
  ],
- "_last_date": "2026-12-14",
+ "_last_date": "2026-12-16",
  "benchmark-radar/radar-watchdog.yml": [
   "ok",
   "ok",
@@ -86,8 +86,8 @@
   "ok",
   "ok",
   "ok",
-  "ok",
   "fail",
+  "ok",
   "ok"
  ],
  "gdrive-organizer/monthly-drive-audit.yml": [
@@ -195,7 +195,7 @@
   "ok",
   "ok",
   "ok",
-  "ok",
-  "fail"
+  "fail",
+  "ok"
  ]
 }
