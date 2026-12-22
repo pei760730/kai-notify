@@ -1,6 +1,6 @@
 {
  "AV/health.yml": [
-  "fail",
+  "ok",
   "ok",
   "ok",
   "ok",
@@ -53,7 +53,7 @@
   "problem",
   "problem"
  ],
- "_last_date": "2026-12-21",
+ "_last_date": "2026-12-22",
  "benchmark-radar/radar-watchdog.yml": [
   "ok",
   "ok",
@@ -88,7 +88,7 @@
   "ok",
   "ok",
   "ok",
-  "ok"
+  "fail"
  ],
  "gdrive-organizer/monthly-drive-audit.yml": [
   "fail",
@@ -190,8 +190,8 @@
   "ok"
  ],
  "voc/daily.yml": [
-  "fail",
   "ok",
+  "fail",
   "fail",
   "fail",
   "fail",
