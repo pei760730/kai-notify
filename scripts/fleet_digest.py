@@ -127,6 +127,19 @@ MONITORED = [
     ("AV", "health.yml", "AV health", "weekly"),
 ]
 
+# 手動觸發(workflow_dispatch)做的事與自然排程完全相同的 workflow:沒有 inputs、沒有只在
+# schedule 才跑的 job(2026-12-23 逐一讀過 yml)。只有這些的手動成功能抵銷排程失敗 ——
+# 例如 KaiOS ig-sheet-sync 可以選試跑、週留言 job 只在 schedule 跑,它的手動成功證明不了
+# 寫入補好了;API 也讀不到當時選了什麼。每天跑的不必加:隔天的自然排程就是答案。
+_DISPATCH_EQUALS_SCHEDULE = frozenset(
+    {
+        "gdrive-organizer/monthly-drive-audit.yml",
+        "style-superman/health.yml",
+        "AV/health.yml",
+        "th-ops/expo-pull.yml",
+    }
+)
+
 # 各節奏的「該多久內要有一次 run」上限;超過視為 stale(cron 沒排到/壞了)。
 _STALE_AFTER = {
     "frequent": timedelta(hours=2),
@@ -616,6 +629,54 @@ def _recent_dispatch(
     return first is not None and later is not None and later > first
 
 
+def _human_success(run: dict) -> bool:
+    """用個人帳號觸發且成功(含 Owner 授權的 AI 用他的帳號操作)。機器人的自動補觸發
+    (collector heartbeat)或看不出是誰的不算 —— 否則會把反覆失敗的排程自動蓋掉。"""
+    actor = run.get("triggering_actor")
+    return (
+        _clean_success(run) and isinstance(actor, dict) and actor.get("type") == "User"
+    )
+
+
+def _follows_failure(run: dict, initial: dict, dispatch_counts: bool) -> bool:
+    """重跑是在失敗「結束之後」才開始的嗎。兩次執行可能重疊:手動那次先成功、排程
+    之後才失敗,那個成功證明不了什麼。同一次執行的重跑必然在首輪結束後,不必比時間;
+    時間讀不到或同一秒就當作無法確認。"""
+    if run.get("id") == initial.get("id"):
+        return True
+    if not dispatch_counts:
+        return False
+    ended, started = _run_time(initial, "updated_at"), _run_time(run)
+    return ended is not None and started is not None and started > ended
+
+
+def _rerun_settled(
+    a: dict,
+    initial: dict | None,
+    reruns: list[dict],
+    now: datetime,
+    cadence: str,
+    dispatch_counts: bool,
+) -> bool:
+    """這次失敗已經有人重跑成功,今天沒有要 Owner 處理的事。
+
+    只管「準時跑了但失敗」。排程沒來(stale)或讀不到(unknown),重跑成功也證明不了
+    排程會來;失敗那次已超過應到判斷窗也一樣。任何一筆較晚的重跑沒成功就不算解決。
+    kind 仍是 fail:歷史記的是自然排程,這裡只決定要不要叫人。"""
+    if a["kind"] != "fail" or initial is None or not reruns:
+        return False
+    age = _run_age(initial, now)
+    return (
+        age is not None
+        and age <= _STALE_AFTER[cadence]
+        and all(_clean_success(run) for run in reruns)
+        and any(
+            _human_success(run) and _follows_failure(run, initial, dispatch_counts)
+            for run in reruns
+        )
+    )
+
+
 def _humanize(delta: timedelta) -> str:
     m = int(delta.total_seconds() // 60)
     if m < 60:
@@ -741,7 +802,10 @@ def main() -> int:
         )
         _scheduled_assessment(a, initial, err, now, cadence)
         extras = []
+        reruns = []
+        reruns_known = False  # 查過、且確認沒有漏看較晚的手動觸發
         if rerun and (a["kind"] != "ok" or not _clean_success(latest)):
+            reruns.append(latest)
             attempt = latest["run_attempt"]
             extras.append(
                 (_extra_run_detail(latest, f"同次排程第 {attempt} 次重跑"), "")
@@ -755,10 +819,16 @@ def main() -> int:
             and branch is not None
             and _can_poll()
         ):
-            dispatch, _ = _latest_run(repo, wf, token, "workflow_dispatch", branch)
+            dispatch, dispatch_err = _latest_run(
+                repo, wf, token, "workflow_dispatch", branch
+            )
+            reruns_known = dispatch_err is None and (
+                dispatch is None or _run_age(dispatch, datetime.now(UTC)) is not None
+            )
             if dispatch is not None and _recent_dispatch(
                 dispatch, latest, cadence, datetime.now(UTC)
             ):
+                reruns.append(dispatch)
                 extras.append(
                     (
                         _extra_run_detail(dispatch, "預設分支非排程補跑"),
@@ -767,6 +837,9 @@ def main() -> int:
                 )
         key = f"{repo}/{wf}"
         a.update(key=key, extras=extras)
+        a["settled"] = reruns_known and _rerun_settled(
+            a, initial, reruns, now, cadence, key in _DISPATCH_EQUALS_SCHEDULE
+        )
         prior = history.get(key, [])
         a["recovered"] = _recovered(prior, a["kind"])
         a["flapping"] = _is_flapping(prior, a["kind"])
@@ -774,7 +847,13 @@ def main() -> int:
     now = datetime.now(UTC)
     # 「被停用」不是出事,不進「要你看一下」的計數 —— 但也絕不消失:它在下面的
     # 「另外」區塊每天照列一行。看門狗可以不喊狼,不可以假裝那條 cron 不存在。
-    problems = [a for a in assessed if a["kind"] not in ("ok", "off", "pending")]
+    # 失敗後有人重跑成功的(settled)同樣不計數、但照列。
+    problems = [
+        a
+        for a in assessed
+        if a["kind"] not in ("ok", "off", "pending") and not a["settled"]
+    ]
+    settled = [a for a in assessed if a["settled"]]
     pending = [a for a in assessed if a["kind"] == "pending"]
     switched_off = [a for a in assessed if a["kind"] == "off"]
 
@@ -803,6 +882,13 @@ def main() -> int:
             if a["kind"] in ("ok", "pending"):
                 for detail, _ in a["extras"]:
                     lines.append(f"↪ {a['name']} — {detail}")
+        for a in settled:
+            tail = " 🔀時好時壞" if a["flapping"] else ""
+            lines.append(f"🔧 {a['name']} — {a['detail']}，之後有人重跑{tail}")
+            if a["url"]:
+                lines.append(f"   👉 {a['url']}")
+            for detail, link in a["extras"]:
+                lines.append(f"   ↪ {detail}" + (f" ({link})" if link else ""))
         for a in switched_off:
             lines.append(f"🔕 {a['name']} — {a['detail']}")
         return lines
@@ -813,6 +899,11 @@ def main() -> int:
             msg = (
                 f"🌅 早安 Kai — 有 {len(pending)} 個自然排程尚未完成 👇\n\n"
                 + "\n".join(highlights)
+            )
+        elif settled:
+            # 首輪確實失敗過,不能說「未見異常」。
+            msg = "🌅 早安 Kai — 沒有要你處理的，有幾項附註 👇\n\n" + "\n".join(
+                highlights
             )
         elif highlights:
             # 沒出事,但有恢復/反覆要讓他知道 —— 不是純報平安。
@@ -878,7 +969,13 @@ def main() -> int:
             history[a["key"]] = (history.get(a["key"], []) + [a["kind"]])[
                 -_HISTORY_LEN:
             ]
-        fleet_kind = "problem" if problems else "pending" if pending else "green"
+        # 已移出名單的條目不留:沒人再更新它,凍住的舊狀態會被當成現況。
+        watched = {a["key"] for a in assessed}
+        history = {k: v for k, v in history.items() if k in watched or k[0] == "_"}
+        # settled 仍是自然排程警訊,不能算進「連續 N 天未見排程警訊」。
+        fleet_kind = (
+            "problem" if problems or settled else "pending" if pending else "green"
+        )
         history["_fleet"] = (history.get("_fleet", []) + [fleet_kind])[-_HISTORY_LEN:]
         history["_last_date"] = today
         _save_history(history)

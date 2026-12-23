@@ -186,6 +186,11 @@ snapshot. This is why the digest job needs `contents: write` (to commit history)
 
 It reasons over that history, not just today's boolean:
 
+- **settled by hand** — a scheduled run that failed but was later re-run
+  successfully from a user account is listed as "🔧 … 之後有人重跑" and not counted
+  as needing attention. History still records the failure; bot re-dispatches and
+  missed schedules never qualify, and a manual dispatch counts only for workflows
+  where it does exactly the scheduled job (`_DISPATCH_EQUALS_SCHEDULE`).
 - **recovery** — a cron that failed yesterday and is green today gets its own
   "✅ 之前在鬧,今天恢復了" line instead of vanishing into "其他都正常". A fix
   confirming itself is worth one line.
