@@ -1552,3 +1552,124 @@ def test_pending_past_its_existing_freshness_threshold_is_stale(monkeypatch):
     assert "未見異常" not in box["messages"][0]
     assert fd._load_history()["sample/work.yml"] == ["stale"]
     assert fd._load_history()["_fleet"] == ["problem"]
+
+
+# --- 失敗後有人重跑成功:照列、不叫人(gdrive 雙月審 2026-11-01 失敗、11-29 人工
+# 重跑成功,digest 卻要連喊到下次雙月排程) ---
+
+_HUMAN = {"triggering_actor": {"login": "someone", "type": "User"}}
+_BOT = {"triggering_actor": {"login": "github-actions[bot]", "type": "Bot"}}
+
+
+def _rerun(conclusion="success", minutes=1, actor=_HUMAN, **kwargs):
+    run = _evidence(conclusion, minutes, event=_DISPATCH, run_id=43, **kwargs)
+    return {**run, **actor}
+
+
+@pytest.mark.parametrize(
+    "result", ["failure", "cancelled", "timed_out", "action_required"]
+)
+def test_human_rerun_success_settles_a_failed_schedule(monkeypatch, result):
+    box = _evidence_scenario(
+        monkeypatch, scheduled=[_evidence(result, 20)], dispatch=[_rerun()]
+    )
+    assert fd.main() == 0
+    (message,) = box["messages"]
+    assert "要你看一下" not in message
+    assert "沒有要你處理的" in message
+    assert "未見異常" not in message
+    assert "🔧 樣本 — 自然排程：" in message
+    assert "https://gh/run/43" in message
+    # 歷史記的是自然排程:失敗就是失敗,也不能累積成連續全綠。
+    assert fd._load_history()["sample/work.yml"] == ["fail"]
+    assert fd._load_history()["_fleet"] == ["problem"]
+
+
+def test_human_rerun_of_the_same_run_settles_it(monkeypatch):
+    latest = {**_evidence("success", 20, attempt=2), **_HUMAN}
+    original = {**latest, "run_attempt": 1, "conclusion": "failure"}
+    box = _evidence_scenario(
+        monkeypatch, scheduled=[latest], originals={_ATTEMPT_PATH: original}
+    )
+    assert fd.main() == 0
+    assert "要你看一下" not in box["messages"][0]
+    assert "同次排程第 2 次重跑回報成功" in box["messages"][0]
+    assert fd._load_history()["sample/work.yml"] == ["fail"]
+
+
+@pytest.mark.parametrize(
+    "scheduled, dispatch",
+    [
+        # 機器人補跑、看不出是誰:沒有人看過
+        (_evidence("failure", 20), _rerun(actor=_BOT)),
+        (_evidence("failure", 20), _rerun(actor={})),
+        (_evidence("failure", 20), _rerun(actor={"triggering_actor": None})),
+        # 重跑沒成功或還沒跑完
+        (_evidence("failure", 20), _rerun("failure")),
+        (_evidence("failure", 20), _rerun(None)),
+        # 重跑比失敗早、或在別的分支
+        (_evidence("failure", 20), _rerun(minutes=30)),
+        (_evidence("failure", 20), _rerun(branch="topic")),
+        # 排程沒來:重跑證明不了排程會來
+        (_evidence("success", 27 * 60), _rerun()),
+        (_evidence("failure", 27 * 60), _rerun()),
+        # 首輪結果無法確認:不是「失敗後修好」
+        (_evidence("neutral", 20), _rerun()),
+    ],
+)
+def test_weak_rerun_evidence_still_asks_for_attention(monkeypatch, scheduled, dispatch):
+    box = _evidence_scenario(monkeypatch, scheduled=[scheduled], dispatch=[dispatch])
+    assert fd.main() == 0
+    assert "1 個要你看一下" in box["messages"][0]
+    assert "🔧" not in box["messages"][0]
+
+
+def test_later_failed_dispatch_overrides_a_successful_human_rerun(monkeypatch):
+    latest = {**_evidence("success", 20, attempt=2), **_HUMAN}
+    original = {**latest, "run_attempt": 1, "conclusion": "failure"}
+    box = _evidence_scenario(
+        monkeypatch,
+        scheduled=[latest],
+        originals={_ATTEMPT_PATH: original},
+        dispatch=[_rerun("failure")],
+    )
+    assert fd.main() == 0
+    assert "1 個要你看一下" in box["messages"][0]
+
+
+def test_settled_failure_does_not_hide_another_problem(monkeypatch):
+    box = _evidence_scenario(
+        monkeypatch, scheduled=[_evidence("failure", 20)], dispatch=[_rerun()]
+    )
+    monkeypatch.setattr(
+        fd,
+        "MONITORED",
+        [
+            ("sample", "work.yml", "樣本", "daily"),
+            ("sample", "gone.yml", "壞的", "daily"),
+        ],
+    )
+    real = fd._latest_run
+
+    def latest(repo, wf, token, event, branch):
+        if wf == "work.yml":
+            return real(repo, wf, token, event, branch)
+        run = _evidence("failure", 5, run_id=99) if event == _SCHEDULE else None
+        return run, None
+
+    monkeypatch.setattr(fd, "_latest_run", latest)
+    monkeypatch.setattr(fd, "_workflow_states", lambda repo, token: None)
+    assert fd.main() == 0
+    (message,) = box["messages"]
+    assert "1 個要你看一下" in message
+    assert message.index("❌ 壞的") < message.index("🔧 樣本")
+
+
+def test_history_drops_entries_no_longer_monitored(monkeypatch):
+    fd._save_history({"gone/old.yml": ["stale"] * 7, "_fleet": ["green"]})
+    _evidence_scenario(monkeypatch, scheduled=[_evidence("success", 1)])
+    assert fd.main() == 0
+    history = fd._load_history()
+    assert "gone/old.yml" not in history
+    assert history["sample/work.yml"] == ["ok"]
+    assert history["_fleet"] == ["green", "green"]
