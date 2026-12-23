@@ -127,6 +127,19 @@ MONITORED = [
     ("AV", "health.yml", "AV health", "weekly"),
 ]
 
+# 手動觸發(workflow_dispatch)做的事與自然排程完全相同的 workflow:沒有 inputs、沒有只在
+# schedule 才跑的 job(2026-12-23 逐一讀過 yml)。只有這些的手動成功能抵銷排程失敗 ——
+# 例如 KaiOS ig-sheet-sync 可以選試跑、週留言 job 只在 schedule 跑,它的手動成功證明不了
+# 寫入補好了;API 也讀不到當時選了什麼。每天跑的不必加:隔天的自然排程就是答案。
+_DISPATCH_EQUALS_SCHEDULE = frozenset(
+    {
+        "gdrive-organizer/monthly-drive-audit.yml",
+        "style-superman/health.yml",
+        "AV/health.yml",
+        "th-ops/expo-pull.yml",
+    }
+)
+
 # 各節奏的「該多久內要有一次 run」上限;超過視為 stale(cron 沒排到/壞了)。
 _STALE_AFTER = {
     "frequent": timedelta(hours=2),
@@ -617,26 +630,33 @@ def _recent_dispatch(
 
 
 def _human_success(run: dict) -> bool:
-    """真人觸發且成功。機器人的自動補觸發(collector heartbeat)或看不出是誰的不算 ——
-    否則會把反覆失敗的排程自動蓋掉,沒有人看過。"""
+    """用個人帳號觸發且成功(含 Owner 授權的 AI 用他的帳號操作)。機器人的自動補觸發
+    (collector heartbeat)或看不出是誰的不算 —— 否則會把反覆失敗的排程自動蓋掉。"""
     actor = run.get("triggering_actor")
     return (
         _clean_success(run) and isinstance(actor, dict) and actor.get("type") == "User"
     )
 
 
-def _follows_failure(run: dict, initial: dict) -> bool:
+def _follows_failure(run: dict, initial: dict, dispatch_counts: bool) -> bool:
     """重跑是在失敗「結束之後」才開始的嗎。兩次執行可能重疊:手動那次先成功、排程
     之後才失敗,那個成功證明不了什麼。同一次執行的重跑必然在首輪結束後,不必比時間;
     時間讀不到或同一秒就當作無法確認。"""
     if run.get("id") == initial.get("id"):
         return True
+    if not dispatch_counts:
+        return False
     ended, started = _run_time(initial, "updated_at"), _run_time(run)
     return ended is not None and started is not None and started > ended
 
 
 def _rerun_settled(
-    a: dict, initial: dict | None, reruns: list[dict], now: datetime, cadence: str
+    a: dict,
+    initial: dict | None,
+    reruns: list[dict],
+    now: datetime,
+    cadence: str,
+    dispatch_counts: bool,
 ) -> bool:
     """這次失敗已經有人重跑成功,今天沒有要 Owner 處理的事。
 
@@ -651,7 +671,8 @@ def _rerun_settled(
         and age <= _STALE_AFTER[cadence]
         and all(_clean_success(run) for run in reruns)
         and any(
-            _human_success(run) and _follows_failure(run, initial) for run in reruns
+            _human_success(run) and _follows_failure(run, initial, dispatch_counts)
+            for run in reruns
         )
     )
 
@@ -782,6 +803,7 @@ def main() -> int:
         _scheduled_assessment(a, initial, err, now, cadence)
         extras = []
         reruns = []
+        reruns_known = False  # 查過、且確認沒有漏看較晚的手動觸發
         if rerun and (a["kind"] != "ok" or not _clean_success(latest)):
             reruns.append(latest)
             attempt = latest["run_attempt"]
@@ -797,7 +819,12 @@ def main() -> int:
             and branch is not None
             and _can_poll()
         ):
-            dispatch, _ = _latest_run(repo, wf, token, "workflow_dispatch", branch)
+            dispatch, dispatch_err = _latest_run(
+                repo, wf, token, "workflow_dispatch", branch
+            )
+            reruns_known = dispatch_err is None and (
+                dispatch is None or _run_age(dispatch, datetime.now(UTC)) is not None
+            )
             if dispatch is not None and _recent_dispatch(
                 dispatch, latest, cadence, datetime.now(UTC)
             ):
@@ -810,7 +837,9 @@ def main() -> int:
                 )
         key = f"{repo}/{wf}"
         a.update(key=key, extras=extras)
-        a["settled"] = _rerun_settled(a, initial, reruns, now, cadence)
+        a["settled"] = reruns_known and _rerun_settled(
+            a, initial, reruns, now, cadence, key in _DISPATCH_EQUALS_SCHEDULE
+        )
         prior = history.get(key, [])
         a["recovered"] = _recovered(prior, a["kind"])
         a["flapping"] = _is_flapping(prior, a["kind"])
@@ -856,6 +885,8 @@ def main() -> int:
         for a in settled:
             tail = " 🔀時好時壞" if a["flapping"] else ""
             lines.append(f"🔧 {a['name']} — {a['detail']}，之後有人重跑{tail}")
+            if a["url"]:
+                lines.append(f"   👉 {a['url']}")
             for detail, link in a["extras"]:
                 lines.append(f"   ↪ {detail}" + (f" ({link})" if link else ""))
         for a in switched_off:

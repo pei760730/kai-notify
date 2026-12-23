@@ -1163,6 +1163,7 @@ def _evidence_scenario(
     box = {"calls": [], "messages": [], "clock": 0.0}
     monkeypatch.setenv("FLEET_READ_TOKEN", "synthetic-token")
     monkeypatch.setattr(fd, "MONITORED", [("sample", "work.yml", "樣本", "daily")])
+    monkeypatch.setattr(fd, "_DISPATCH_EQUALS_SCHEDULE", {"sample/work.yml"})
     monkeypatch.setattr(fd, "_workflow_states", _REAL_WORKFLOW_STATES)
     monkeypatch.setattr(fd, "_repo_info", _REAL_REPO_INFO)
     monkeypatch.setattr(fd, "time", SimpleNamespace(monotonic=lambda: box["clock"]))
@@ -1588,7 +1589,7 @@ def test_human_rerun_success_settles_a_failed_schedule(monkeypatch, result):
     assert "沒有要你處理的" in message
     assert "未見異常" not in message
     assert "🔧 樣本 — 自然排程：" in message
-    assert "https://gh/run/43" in message
+    assert "https://gh/run/42" in message and "https://gh/run/43" in message
     # 歷史記的是自然排程:失敗就是失敗,也不能累積成連續全綠。
     assert fd._load_history()["sample/work.yml"] == ["fail"]
     assert fd._load_history()["_fleet"] == ["problem"]
@@ -1603,6 +1604,7 @@ def test_human_rerun_of_the_same_run_settles_it(monkeypatch):
     assert fd.main() == 0
     assert "要你看一下" not in box["messages"][0]
     assert "同次排程第 2 次重跑回報成功" in box["messages"][0]
+    assert "https://gh/run/42" in box["messages"][0]
     assert fd._load_history()["sample/work.yml"] == ["fail"]
 
 
@@ -1641,8 +1643,27 @@ def test_rerun_started_in_the_same_second_as_the_failure_is_not_proof():
     failed = {"id": 1, "updated_at": "2026-07-01T00:00:00Z"}
     same = {"id": 2, "created_at": "2026-07-01T00:00:00Z"}
     after = {"id": 2, "created_at": "2026-07-01T00:00:01Z"}
-    assert not fd._follows_failure(same, failed)
-    assert fd._follows_failure(after, failed)
+    assert not fd._follows_failure(same, failed, True)
+    assert fd._follows_failure(after, failed, True)
+    assert not fd._follows_failure(after, failed, False)
+
+
+def test_dispatch_that_may_do_less_than_the_schedule_does_not_settle(monkeypatch):
+    """可選試跑、或有只在 schedule 才跑的 job:手動成功不代表排程那份工作補好了。"""
+    box = _evidence_scenario(monkeypatch, scheduled=[_failed()], dispatch=[_rerun()])
+    monkeypatch.setattr(fd, "_DISPATCH_EQUALS_SCHEDULE", frozenset())
+    assert fd.main() == 0
+    assert "1 個要你看一下" in box["messages"][0]
+
+
+def test_dispatch_equivalence_list_only_names_low_cadence_monitored_crons():
+    cadence = {f"{repo}/{wf}": c for repo, wf, _name, c in fd.MONITORED}
+    assert fd._DISPATCH_EQUALS_SCHEDULE <= cadence.keys()
+    assert {cadence[key] for key in fd._DISPATCH_EQUALS_SCHEDULE} <= {
+        "weekly",
+        "monthly",
+        "bi-monthly",
+    }
 
 
 def test_later_failed_dispatch_overrides_a_successful_human_rerun(monkeypatch):
@@ -1655,6 +1676,53 @@ def test_later_failed_dispatch_overrides_a_successful_human_rerun(monkeypatch):
         dispatch=[_rerun("failure")],
     )
     assert fd.main() == 0
+    assert "1 個要你看一下" in box["messages"][0]
+
+
+def _human_attempt_two(monkeypatch):
+    latest = {**_evidence("success", 20, attempt=2), **_HUMAN}
+    original = {**latest, "run_attempt": 1, "conclusion": "failure"}
+    return _evidence_scenario(
+        monkeypatch, scheduled=[latest], originals={_ATTEMPT_PATH: original}
+    )
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        (None, "network"),
+        (None, "ratelimit"),
+        (None, "auth"),
+        (None, "invalid"),
+        ({**_rerun("failure"), "created_at": "not-a-time"}, None),
+    ],
+)
+def test_unread_dispatch_lookup_cannot_settle_a_rerun(monkeypatch, answer):
+    """查不到有沒有更晚的手動觸發 ≠ 沒有:它可能正是失敗的那次。"""
+    box = _human_attempt_two(monkeypatch)
+    real = fd._latest_run
+    monkeypatch.setattr(
+        fd,
+        "_latest_run",
+        lambda repo, wf, token, event, branch: (
+            answer if event == _DISPATCH else real(repo, wf, token, event, branch)
+        ),
+    )
+    assert fd.main() == 0
+    assert "1 個要你看一下" in box["messages"][0]
+
+
+def test_dispatch_lookup_skipped_by_budget_cannot_settle_a_rerun(monkeypatch):
+    box = _human_attempt_two(monkeypatch)
+    real = fd._first_attempt
+
+    def first(*args):
+        box["clock"] = fd._POLL_BUDGET
+        return real(*args)
+
+    monkeypatch.setattr(fd, "_first_attempt", first)
+    assert fd.main() == 0
+    assert _DISPATCH not in box["calls"]
     assert "1 個要你看一下" in box["messages"][0]
 
 
