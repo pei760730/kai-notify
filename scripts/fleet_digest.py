@@ -625,6 +625,16 @@ def _human_success(run: dict) -> bool:
     )
 
 
+def _follows_failure(run: dict, initial: dict) -> bool:
+    """重跑是在失敗「結束之後」才開始的嗎。兩次執行可能重疊:手動那次先成功、排程
+    之後才失敗,那個成功證明不了什麼。同一次執行的重跑必然在首輪結束後,不必比時間;
+    時間讀不到或同一秒就當作無法確認。"""
+    if run.get("id") == initial.get("id"):
+        return True
+    ended, started = _run_time(initial, "updated_at"), _run_time(run)
+    return ended is not None and started is not None and started > ended
+
+
 def _rerun_settled(
     a: dict, initial: dict | None, reruns: list[dict], now: datetime, cadence: str
 ) -> bool:
@@ -640,7 +650,9 @@ def _rerun_settled(
         age is not None
         and age <= _STALE_AFTER[cadence]
         and all(_clean_success(run) for run in reruns)
-        and any(_human_success(run) for run in reruns)
+        and any(
+            _human_success(run) and _follows_failure(run, initial) for run in reruns
+        )
     )
 
 

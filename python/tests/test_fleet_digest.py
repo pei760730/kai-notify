@@ -1561,6 +1561,15 @@ _HUMAN = {"triggering_actor": {"login": "someone", "type": "User"}}
 _BOT = {"triggering_actor": {"login": "github-actions[bot]", "type": "Bot"}}
 
 
+def _ended(run, minutes):
+    """補上這次執行結束的時間(GitHub 的 updated_at)。"""
+    return {**run, "updated_at": _recent(None, minutes)["created_at"]}
+
+
+def _failed(result="failure", minutes=20, ended=15):
+    return _ended(_evidence(result, minutes), ended)
+
+
 def _rerun(conclusion="success", minutes=1, actor=_HUMAN, **kwargs):
     run = _evidence(conclusion, minutes, event=_DISPATCH, run_id=43, **kwargs)
     return {**run, **actor}
@@ -1571,7 +1580,7 @@ def _rerun(conclusion="success", minutes=1, actor=_HUMAN, **kwargs):
 )
 def test_human_rerun_success_settles_a_failed_schedule(monkeypatch, result):
     box = _evidence_scenario(
-        monkeypatch, scheduled=[_evidence(result, 20)], dispatch=[_rerun()]
+        monkeypatch, scheduled=[_failed(result)], dispatch=[_rerun()]
     )
     assert fd.main() == 0
     (message,) = box["messages"]
@@ -1601,20 +1610,24 @@ def test_human_rerun_of_the_same_run_settles_it(monkeypatch):
     "scheduled, dispatch",
     [
         # 機器人補跑、看不出是誰:沒有人看過
-        (_evidence("failure", 20), _rerun(actor=_BOT)),
-        (_evidence("failure", 20), _rerun(actor={})),
-        (_evidence("failure", 20), _rerun(actor={"triggering_actor": None})),
+        (_failed(), _rerun(actor=_BOT)),
+        (_failed(), _rerun(actor={})),
+        (_failed(), _rerun(actor={"triggering_actor": None})),
         # 重跑沒成功或還沒跑完
-        (_evidence("failure", 20), _rerun("failure")),
-        (_evidence("failure", 20), _rerun(None)),
+        (_failed(), _rerun("failure")),
+        (_failed(), _rerun(None)),
         # 重跑比失敗早、或在別的分支
-        (_evidence("failure", 20), _rerun(minutes=30)),
-        (_evidence("failure", 20), _rerun(branch="topic")),
+        (_failed(), _rerun(minutes=30)),
+        (_failed(), _rerun(branch="topic")),
+        # 兩次重疊:重跑開始時排程還沒失敗;或失敗何時結束讀不到
+        (_failed(minutes=60, ended=1), _rerun(minutes=30)),
+        (_evidence("failure", 20), _rerun()),
+        ({**_failed(), "updated_at": "not-a-time"}, _rerun()),
         # 排程沒來:重跑證明不了排程會來
-        (_evidence("success", 27 * 60), _rerun()),
-        (_evidence("failure", 27 * 60), _rerun()),
+        (_ended(_evidence("success", 27 * 60), 27 * 60 - 1), _rerun()),
+        (_failed(minutes=27 * 60, ended=27 * 60 - 1), _rerun()),
         # 首輪結果無法確認:不是「失敗後修好」
-        (_evidence("neutral", 20), _rerun()),
+        (_failed("neutral"), _rerun()),
     ],
 )
 def test_weak_rerun_evidence_still_asks_for_attention(monkeypatch, scheduled, dispatch):
@@ -1622,6 +1635,14 @@ def test_weak_rerun_evidence_still_asks_for_attention(monkeypatch, scheduled, di
     assert fd.main() == 0
     assert "1 個要你看一下" in box["messages"][0]
     assert "🔧" not in box["messages"][0]
+
+
+def test_rerun_started_in_the_same_second_as_the_failure_is_not_proof():
+    failed = {"id": 1, "updated_at": "2026-07-01T00:00:00Z"}
+    same = {"id": 2, "created_at": "2026-07-01T00:00:00Z"}
+    after = {"id": 2, "created_at": "2026-07-01T00:00:01Z"}
+    assert not fd._follows_failure(same, failed)
+    assert fd._follows_failure(after, failed)
 
 
 def test_later_failed_dispatch_overrides_a_successful_human_rerun(monkeypatch):
@@ -1638,9 +1659,7 @@ def test_later_failed_dispatch_overrides_a_successful_human_rerun(monkeypatch):
 
 
 def test_settled_failure_does_not_hide_another_problem(monkeypatch):
-    box = _evidence_scenario(
-        monkeypatch, scheduled=[_evidence("failure", 20)], dispatch=[_rerun()]
-    )
+    box = _evidence_scenario(monkeypatch, scheduled=[_failed()], dispatch=[_rerun()])
     monkeypatch.setattr(
         fd,
         "MONITORED",
