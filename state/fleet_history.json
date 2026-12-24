@@ -8,24 +8,6 @@
   "ok",
   "ok"
  ],
- "GOLD-ContentSystem/adoption-metrics.yml": [
-  "off",
-  "off",
-  "off",
-  "off",
-  "off",
-  "off",
-  "off"
- ],
- "KaiOS-ContentSystem/adoption-metrics.yml": [
-  "off",
-  "off",
-  "off",
-  "off",
-  "off",
-  "off",
-  "off"
- ],
  "KaiOS-ContentSystem/ig-sheet-sync.yml": [
   "ok",
   "ok",
@@ -53,7 +35,7 @@
   "problem",
   "problem"
  ],
- "_last_date": "2026-12-23",
+ "_last_date": "2026-12-24",
  "benchmark-radar/radar-watchdog.yml": [
   "ok",
   "ok",
@@ -86,8 +68,8 @@
   "ok",
   "ok",
   "ok",
-  "ok",
   "fail",
+  "ok",
   "ok"
  ],
  "gdrive-organizer/monthly-drive-audit.yml": [
@@ -98,24 +80,6 @@
   "fail",
   "fail",
   "fail"
- ],
- "ig-insights-sync/sync.yml": [
-  "off",
-  "off",
-  "off",
-  "off",
-  "off",
-  "off",
-  "off"
- ],
- "ig-insights-sync/token-refresh.yml": [
-  "ok",
-  "ok",
-  "ok",
-  "ok",
-  "ok",
-  "ok",
-  "ok"
  ],
  "last30days/daily-brief.yml": [
   "ok",
@@ -133,24 +97,6 @@
   "ok",
   "ok",
   "ok",
-  "ok"
- ],
- "media-sorter/collector.yml": [
-  "stale",
-  "stale",
-  "stale",
-  "stale",
-  "stale",
-  "stale",
-  "stale"
- ],
- "media-sorter/ytdlp-weekly-check.yml": [
-  "stale",
-  "stale",
-  "stale",
-  "stale",
-  "stale",
-  "stale",
   "stale"
  ],
  "style-superman/health.yml": [
@@ -196,6 +142,6 @@
   "fail",
   "fail",
   "fail",
-  "fail"
+  "ok"
  ]
 }
