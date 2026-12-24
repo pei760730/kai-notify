@@ -1143,6 +1143,7 @@ def _evidence(
         run_attempt=attempt,
         event=event,
         head_branch=branch,
+        head_sha="a" * 40,
         status=status or run["status"],
     )
     return run
@@ -1700,6 +1701,9 @@ def _started(run, minutes):
         (5, _rerun("failure", 15), False),
         (5, {**_rerun("failure", 15), "updated_at": "not-a-time"}, False),
         (None, _ended(_rerun("failure", 15), 10), False),
+        # 手動觸發跑的是較新的 commit,或讀不到 commit:舊版重跑成功證明不了新版沒壞
+        (5, {**_ended(_rerun("failure", 15), 10), "head_sha": "b" * 40}, False),
+        (5, {**_ended(_rerun("failure", 15), 10), "head_sha": None}, False),
     ],
 )
 def test_failed_dispatch_is_superseded_only_by_a_rerun_started_after_it_ended(
@@ -1731,12 +1735,21 @@ def test_same_second_is_not_proof_the_dispatch_ended_before_the_rerun():
         "status": "completed",
         "conclusion": "success",
         "run_started_at": at,
+        "head_sha": "a" * 40,
         **_HUMAN,
     }
-    failed = {"id": 2, "status": "completed", "conclusion": "failure"}
+    failed = {
+        "id": 2,
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "a" * 40,
+    }
     for ended, expected in ((at, False), ("2026-06-30T23:59:59Z", True)):
         run = {**failed, "updated_at": ended}
         assert fd._ended_before_good_rerun(run, {"id": 1}, [good, run]) is expected
+    # 兩邊都讀不到 commit 不等於「同一個 commit」。
+    del good["head_sha"], run["head_sha"]
+    assert not fd._ended_before_good_rerun(run, {"id": 1}, [good, run])
 
 
 def _human_attempt_two(monkeypatch):

@@ -654,14 +654,23 @@ def _ended_before_good_rerun(run: dict, initial: dict, reruns: list[dict]) -> bo
     """這筆手動觸發在「同一次排程的成功重跑」開始之前就結束了嗎。
 
     先試手動觸發沒成、修好後才對原本那次按重跑:舊的失敗已被後來的成功取代。
-    兩者重疊、同一秒、還沒跑完,或任一時間讀不到,都當作無法確認 → 照舊叫人。"""
+    重跑用的是原本那次的 commit、手動觸發用的是最新的:兩者不同時,舊版重跑成功證明
+    不了新版沒壞。commit 不同、兩者重疊、同一秒、還沒跑完,或任一項讀不到,都當作
+    無法確認 → 照舊叫人。"""
     if run.get("id") == initial.get("id") or run.get("status") != "completed":
+        return False
+    sha = run.get("head_sha")
+    if not sha:
         return False
     ended = _run_time(run, "updated_at")
     if ended is None:
         return False
     for good in reruns:
-        if good.get("id") == initial.get("id") and _human_success(good):
+        if (
+            good.get("id") == initial.get("id")
+            and _human_success(good)
+            and good.get("head_sha") == sha
+        ):
             started = _run_time(good, "run_started_at")
             if started is not None and ended < started:
                 return True
@@ -680,7 +689,7 @@ def _rerun_settled(
 
     只管「準時跑了但失敗」。排程沒來(stale)或讀不到(unknown),重跑成功也證明不了
     排程會來;失敗那次已超過應到判斷窗也一樣。任何一筆重跑沒成功就不算解決,
-    除非它在同一次排程的成功重跑開始前就已結束。
+    除非它跑的是同一個 commit,且在同一次排程的成功重跑開始前就已結束。
     kind 仍是 fail:歷史記的是自然排程,這裡只決定要不要叫人。"""
     if a["kind"] != "fail" or initial is None or not reruns:
         return False
