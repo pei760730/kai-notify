@@ -1679,6 +1679,66 @@ def test_later_failed_dispatch_overrides_a_successful_human_rerun(monkeypatch):
     assert "1 個要你看一下" in box["messages"][0]
 
 
+def _started(run, minutes):
+    """補上這次嘗試開始的時間(GitHub 的 run_started_at,每次重跑都會更新)。"""
+    return {**run, "run_started_at": _recent(None, minutes)["created_at"]}
+
+
+@pytest.mark.parametrize(
+    "rerun_started, dispatch, settled",
+    [
+        # 先試手動觸發沒成、結束了,之後才對原本那次按重跑且成功
+        (5, _ended(_rerun("failure", 15), 10), True),
+        (5, _ended(_rerun("cancelled", 15), 10), True),
+        # 成功重跑之後才失敗
+        (12, _ended(_rerun("failure", 5), 1), False),
+        # 重疊:重跑開始時手動觸發還沒失敗
+        (12, _ended(_rerun("failure", 15), 10), False),
+        # 還沒跑完
+        (5, _ended(_rerun(None, 15), 10), False),
+        # 任一時間讀不到
+        (5, _rerun("failure", 15), False),
+        (5, {**_rerun("failure", 15), "updated_at": "not-a-time"}, False),
+        (None, _ended(_rerun("failure", 15), 10), False),
+    ],
+)
+def test_failed_dispatch_is_superseded_only_by_a_rerun_started_after_it_ended(
+    monkeypatch, rerun_started, dispatch, settled
+):
+    latest = {**_evidence("success", 20, attempt=2), **_HUMAN}
+    if rerun_started is not None:
+        latest = _started(latest, rerun_started)
+    original = {**latest, "run_attempt": 1, "conclusion": "failure"}
+    box = _evidence_scenario(
+        monkeypatch,
+        scheduled=[latest],
+        originals={_ATTEMPT_PATH: original},
+        dispatch=[dispatch],
+    )
+    assert fd.main() == 0
+    (message,) = box["messages"]
+    assert ("🔧 樣本" in message) is settled
+    assert ("1 個要你看一下" in message) is not settled
+    # 舊的失敗仍照列,歷史仍記自然排程失敗。
+    assert "https://gh/run/43" in message
+    assert fd._load_history()["sample/work.yml"] == ["fail"]
+
+
+def test_same_second_is_not_proof_the_dispatch_ended_before_the_rerun():
+    at = "2026-07-01T00:00:00Z"
+    good = {
+        "id": 1,
+        "status": "completed",
+        "conclusion": "success",
+        "run_started_at": at,
+        **_HUMAN,
+    }
+    failed = {"id": 2, "status": "completed", "conclusion": "failure"}
+    for ended, expected in ((at, False), ("2026-06-30T23:59:59Z", True)):
+        run = {**failed, "updated_at": ended}
+        assert fd._ended_before_good_rerun(run, {"id": 1}, [good, run]) is expected
+
+
 def _human_attempt_two(monkeypatch):
     latest = {**_evidence("success", 20, attempt=2), **_HUMAN}
     original = {**latest, "run_attempt": 1, "conclusion": "failure"}
