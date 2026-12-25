@@ -35,7 +35,7 @@
   "problem",
   "problem"
  ],
- "_last_date": "2026-12-24",
+ "_last_date": "2026-12-25",
  "benchmark-radar/radar-watchdog.yml": [
   "ok",
   "ok",
@@ -67,8 +67,8 @@
   "ok",
   "ok",
   "ok",
-  "ok",
   "fail",
+  "ok",
   "ok",
   "ok"
  ],
@@ -96,8 +96,8 @@
   "ok",
   "ok",
   "ok",
-  "ok",
-  "stale"
+  "stale",
+  "ok"
  ],
  "style-superman/health.yml": [
   "ok",
@@ -141,7 +141,7 @@
   "fail",
   "fail",
   "fail",
-  "fail",
+  "ok",
   "ok"
  ]
 }
