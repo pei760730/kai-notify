@@ -24,7 +24,7 @@
   "ok",
   "ok",
   "ok",
-  "ok"
+  "off"
  ],
  "_fleet": [
   "problem",
@@ -35,7 +35,7 @@
   "problem",
   "problem"
  ],
- "_last_date": "2026-12-25",
+ "_last_date": "2026-12-26",
  "benchmark-radar/radar-watchdog.yml": [
   "ok",
   "ok",
@@ -66,8 +66,8 @@
  "fitbit/freshness.yml": [
   "ok",
   "ok",
-  "ok",
   "fail",
+  "ok",
   "ok",
   "ok",
   "ok"
@@ -95,8 +95,8 @@
   "ok",
   "ok",
   "ok",
-  "ok",
   "stale",
+  "ok",
   "ok"
  ],
  "style-superman/health.yml": [
@@ -140,7 +140,7 @@
   "fail",
   "fail",
   "fail",
-  "fail",
+  "ok",
   "ok",
   "ok"
  ]
