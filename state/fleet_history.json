@@ -22,7 +22,7 @@
   "ok",
   "ok",
   "ok",
-  "ok",
+  "off",
   "off",
   "off"
  ],
@@ -35,7 +35,7 @@
   "problem",
   "problem"
  ],
- "_last_date": "2026-12-27",
+ "_last_date": "2026-12-29",
  "benchmark-radar/radar-watchdog.yml": [
   "ok",
   "ok",
@@ -64,8 +64,8 @@
   "ok"
  ],
  "fitbit/freshness.yml": [
-  "ok",
   "fail",
+  "ok",
   "ok",
   "ok",
   "ok",
@@ -93,8 +93,8 @@
  "media-sorter/backlog-watch.yml": [
   "ok",
   "ok",
-  "ok",
   "stale",
+  "ok",
   "ok",
   "ok",
   "ok"
@@ -138,7 +138,7 @@
  "voc/daily.yml": [
   "fail",
   "fail",
-  "fail",
+  "ok",
   "ok",
   "ok",
   "ok",
