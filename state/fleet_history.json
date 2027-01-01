@@ -19,7 +19,7 @@
  ],
  "TeaBus-VOC/daily.yml": [
   "ok",
-  "ok",
+  "off",
   "off",
   "off",
   "off",
@@ -35,7 +35,7 @@
   "problem",
   "problem"
  ],
- "_last_date": "2026-12-31",
+ "_last_date": "2027-01-01",
  "benchmark-radar/radar-watchdog.yml": [
   "ok",
   "ok",
@@ -91,7 +91,7 @@
   "ok"
  ],
  "media-sorter/backlog-watch.yml": [
-  "stale",
+  "ok",
   "ok",
   "ok",
   "ok",
