@@ -18,7 +18,7 @@
   "ok"
  ],
  "TeaBus-VOC/daily.yml": [
-  "ok",
+  "off",
   "off",
   "off",
   "off",
@@ -35,7 +35,7 @@
   "problem",
   "problem"
  ],
- "_last_date": "2027-01-01",
+ "_last_date": "2027-01-02",
  "benchmark-radar/radar-watchdog.yml": [
   "ok",
   "ok",
@@ -70,7 +70,7 @@
   "ok",
   "ok",
   "ok",
-  "ok"
+  "fail"
  ],
  "gdrive-organizer/monthly-drive-audit.yml": [
   "fail",
